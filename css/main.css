@@ -884,13 +884,22 @@ input:-ms-placeholder {
     padding: 16px 20px 28px;
   }
 
+  /* 右下角联系图标仅 PC 端显示，手机端隐藏 */
   body .contact-phone {
-    right: 14px;
-    bottom: calc(14px + env(safe-area-inset-bottom));
-    width: 48px;
-    height: 48px;
-    background-size: 27px 27px;
-    opacity: .94;
+    display: none;
+  }
+}
+
+/* 平板等小屏 / 纯触屏设备同样隐藏右下角联系图标，只在有精确指针的 PC 端显示 */
+@media only screen and (max-width: 900px) {
+  body .contact-phone {
+    display: none;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) {
+  body .contact-phone {
+    display: none;
   }
 }
 
@@ -904,14 +913,6 @@ input:-ms-placeholder {
     height: 22px;
     padding: 5px;
     line-height: 22px;
-  }
-
-  body .contact-phone {
-    right: 10px;
-    bottom: calc(10px + env(safe-area-inset-bottom));
-    width: 42px;
-    height: 42px;
-    background-size: 24px 24px;
   }
 }
 

@@ -1,0 +1,209 @@
+/*!
+ * 阅读器图片放大预览组件样式
+ * 配套脚本：js/reader-image-zoom.js
+ */
+
+.image-zoom {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  /* 用 inset 拉伸填满视口；不要用 width:100%，否则会被滚动条宽度截去一截 */
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: rgba(10, 10, 12, 0.96);
+  color: #f5f5f5;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  touch-action: none;
+  z-index: 2147483000;
+}
+
+/* ::backdrop 默认 overflow: visible，不是滚动容器，
+   必须显式声明才能让 overscroll-behavior 生效，避免滚动穿透到页面 */
+.image-zoom::backdrop {
+  background: rgba(6, 6, 8, 0.92);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* 全屏预览容器自身承载焦点（便于键盘缩放），
+   焦点环只保留给工具栏与关闭按钮等可操作控件 */
+.image-zoom:focus,
+.image-zoom:focus-visible {
+  outline: none;
+}
+
+/* 原生 <dialog> 关闭时 UA 已隐藏；这里额外兜底老浏览器（无 <dialog> 支持） */
+.image-zoom:not([open]) {
+  display: none;
+}
+
+.image-zoom[open] {
+  display: block;
+}
+
+.image-zoom__frame {
+  position: absolute;
+  inset: 0;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: zoom-out;
+}
+
+.image-zoom__img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  -webkit-transform-origin: center center;
+  transform-origin: center center;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  cursor: zoom-in;
+  touch-action: none;
+  will-change: transform;
+}
+
+.image-zoom__img.is-zoomed {
+  cursor: -webkit-grab;
+  cursor: grab;
+}
+
+.image-zoom__img.is-dragging {
+  cursor: -webkit-grabbing;
+  cursor: grabbing;
+}
+
+.image-zoom__toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 2;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  -webkit-box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+}
+
+.image-zoom__btn {
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.image-zoom__btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.image-zoom__btn:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.image-zoom__btn:focus-visible {
+  outline: 2px solid #7fc4ff;
+  outline-offset: 2px;
+}
+
+.image-zoom__close {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 2;
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  -webkit-box-align: center;
+  -ms-box-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  color: inherit;
+  font-family: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.image-zoom__close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.image-zoom__close:focus-visible {
+  outline: 2px solid #7fc4ff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .image-zoom__toolbar {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .image-zoom__btn {
+    min-width: 44px;
+    height: 44px;
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image-zoom__img {
+    will-change: auto;
+  }
+}

@@ -12,6 +12,8 @@
         <link rel="stylesheet" href="css/normalize.css">
         <link rel="stylesheet" href="css/main.css">
         <link rel="stylesheet" href="css/popup.css">
+        <link rel="stylesheet" href="css/reader-image-zoom.css">
+        <link rel="stylesheet" href="css/reader-fullscreen.css">
         <link rel="stylesheet" href="/css/contact-phone.css">
 
         <script src="js/libs/jquery.min.js"></script>
@@ -42,6 +44,13 @@
 
         <!-- Reader -->
         <script src="js/reader.js"></script>
+
+        <!-- 图片放大预览（需在 reader.js 之后加载，以便挂接 ePubReader） -->
+        <script src="js/reader-image-fit.js"></script>
+        <script src="js/reader-image-zoom.js"></script>
+
+        <!-- 全屏切换（需在 reader.js 之后加载，用于接管旧版 screenfull 的点击） -->
+        <script src="js/reader-fullscreen.js"></script>
 
         <!-- Plugins -->
         <!-- <script src="js/plugins/search.js"></script> -->
