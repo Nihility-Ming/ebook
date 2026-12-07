@@ -3282,14 +3282,31 @@ EPUBJS.Reader = function(bookPath, _options) {
 		book.generatePagination($viewer.width(), $viewer.height());
 	}
 
-	this.rendition = book.renderTo("viewer", {
+	var renditionOptions = {
 		ignoreClass: "annotator-hl",
 		width: "100%",
 		height: "100%"
-	});
+	};
 
-	if(this.settings.previousLocationCfi) {
-		this.displayed = this.rendition.display(this.settings.previousLocationCfi);
+	if(window.matchMedia && window.matchMedia("(max-width: 900px)").matches) {
+		renditionOptions.spread = "none";
+	}
+
+	this.rendition = book.renderTo("viewer", renditionOptions);
+
+	var requestedLocation = null;
+	if(window.location.hash.length > 1) {
+		requestedLocation = window.location.hash.slice(1);
+		try {
+			requestedLocation = decodeURIComponent(requestedLocation);
+		} catch (error) {
+			// Keep the raw fragment when it is not a valid percent-encoded string.
+		}
+	}
+
+	var initialLocation = requestedLocation || this.settings.previousLocationCfi;
+	if(initialLocation) {
+		this.displayed = this.rendition.display(initialLocation);
 	} else {
 		this.displayed = this.rendition.display();
 	}
@@ -4253,6 +4270,7 @@ EPUBJS.reader.SidebarController = function(book) {
 	};
 };
 EPUBJS.reader.TocController = function(toc) {
+	var reader = this;
 	var book = this.book;
 	var rendition = this.rendition;
 
@@ -4342,6 +4360,7 @@ EPUBJS.reader.TocController = function(toc) {
 			//-- Provide the Book with the url to show
 			//   The Url must be found in the books manifest
 			rendition.display(url);
+			reader.SidebarController.hide();
 
 			$list.find(".currentChapter")
 					.addClass("openChapter")
