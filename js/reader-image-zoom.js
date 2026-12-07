@@ -14,6 +14,9 @@
   var TAP_MOVE_TOLERANCE = 10;
   var TAP_TIME_TOLERANCE = 400;
   var DOUBLE_TAP_GUARD = 260;
+  // 关闭预览后屏蔽正文点击的时长：覆盖同一次手势合成的 click，
+  // 又足够短，不会影响用户紧接着的操作
+  var CLICK_SUPPRESS_MS = 500;
 
   var state = {
     scale: 1,
@@ -32,7 +35,9 @@
     downY: 0,
     moved: false,
     lastTapAt: 0,
-    opened: false
+    opened: false,
+    suppressClickUntil: 0,
+    closeTimer: null
   };
 
   var dialog = null;
@@ -96,7 +101,11 @@
     dialog.appendChild(closeBtn);
     dialog.appendChild(toolbar);
 
-    closeBtn.addEventListener("click", close);
+    closeBtn.addEventListener("click", function () {
+      // 关闭按钮同样要挡住这次点击继续穿透到正文
+      suppressClick();
+      close();
+    });
     frame.addEventListener("pointerdown", onPointerDown);
     frame.addEventListener("pointermove", onPointerMove);
     frame.addEventListener("pointerup", onPointerUp);
@@ -110,8 +119,13 @@
     });
     dialog.addEventListener("keydown", onDialogKeydown);
 
-    // 关闭后统一复位；Esc、返回手势等平台关闭方式也会走到这里
-    dialog.addEventListener("close", cleanup);
+    // 关闭后统一复位；Esc、返回手势、closedby 轻触等平台关闭方式也会走到这里
+    dialog.addEventListener("close", function () {
+      cleanup();
+      // 原生关闭路径（Esc / 遮罩轻触 / 返回手势）不会经过 handleTap，
+      // 这里补一个抑制窗口，防止尾随的 click 落到正文图片上重新打开
+      if (!clickSuppressed()) suppressClick();
+    });
 
     // 不支持 closedby 的浏览器手动实现轻触关闭（按坐标判断，不依赖 event.target）
     if (!hasClosedBySupport()) {
@@ -127,7 +141,11 @@
       dialog.addEventListener("pointerup", function (e) {
         var outside = pressedOutside && isOutside(e);
         pressedOutside = false;
-        if (outside) close();
+        if (outside) {
+          // 同 handleTap：推迟关闭并屏蔽随后的穿透点击
+          suppressClick();
+          closeDeferred();
+        }
       });
     }
 
@@ -216,6 +234,10 @@
     state.pointers = {};
     state.pointerCount = 0;
     state.moved = false;
+    if (state.closeTimer) {
+      clearTimeout(state.closeTimer);
+      state.closeTimer = null;
+    }
     imgEl.classList.remove("is-zoomed", "is-dragging");
     imgEl.style.transition = "";
     imgEl.style.transform = "";
@@ -471,8 +493,12 @@
 
   function handleTap(x, y, target) {
     if (target === frame) {
-      // 点在图片外的空白处：关闭
-      close();
+      // 点在图片外的空白处：关闭。
+      // 注意：必须推迟到本次手势结束之后再关，否则弹层先消失、
+      // 浏览器随后合成的 click 会落到下方正文图片上，把预览又打开一次，
+      // 表现为「点黑色背景反而一直关不掉」。
+      suppressClick();
+      closeDeferred();
       return;
     }
 
@@ -487,6 +513,24 @@
     } else {
       zoomAt(DOUBLE_TAP_SCALE, x, y);
     }
+  }
+
+  // 关闭后短时间内屏蔽正文的点击，防止同一次手势的合成 click 再次打开预览
+  function suppressClick() {
+    state.suppressClickUntil = Date.now() + CLICK_SUPPRESS_MS;
+  }
+
+  function clickSuppressed() {
+    return Date.now() < state.suppressClickUntil;
+  }
+
+  // 等这一轮事件派发完再关闭，保证 click 落在仍然存在的弹层上
+  function closeDeferred() {
+    if (state.closeTimer) return;
+    state.closeTimer = setTimeout(function () {
+      state.closeTimer = null;
+      close();
+    }, 0);
   }
 
   function onWheel(e) {
@@ -568,6 +612,14 @@
     enableZoomCursor(doc);
 
     doc.addEventListener("click", function (e) {
+      // 刚关闭预览时，同一次手势的合成 click 还会落在这里，
+      // 必须吃掉，否则会立刻把预览重新打开（点黑色背景关不掉的死循环）
+      if (clickSuppressed()) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
       var node = resolveImage(e.target);
       if (!node) return;
 
