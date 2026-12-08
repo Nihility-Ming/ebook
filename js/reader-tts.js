@@ -955,12 +955,52 @@
     begin(function () { speakFrom(i); });
   }
 
+  // 当前可见页里最靠前的一句（用户先跳到某页再点朗读时，从这里开始念）。
+  // 句子表按章节从开头排，但用户看到的只是当前这一页，所以要按可见性筛，
+  // 而不能简单从 sentences[0] 开始 —— 那会跳回章节开头。
+  //
+  // 排序必须「先栏后行」：分栏排版下 iframe 横向铺开好几栏，
+  // 左栏和右栏的 top 会交错，直接按 top 排序会选到右栏的句子。
+  function firstVisibleSentenceIndex() {
+    var w = visibleWindow();
+    var best = -1;
+    var bestPos = null;
+    var columnWidth = 0;
+    try {
+      var layout = rendition && rendition._layout;
+      columnWidth = (layout && layout.columnWidth) || 0;
+    } catch (err) {
+      columnWidth = 0;
+    }
+
+    for (var i = 0; i < sentences.length; i++) {
+      var info = rangeFromCfi(sentences[i].cfi);
+      if (!info) { continue; }
+      var rect = sentenceRectInParent(info);
+      if (!rect) { continue; }
+      if (rect.right <= w.left || rect.left >= w.right ||
+          rect.bottom <= w.top || rect.top >= w.bottom) {
+        continue; // 不在当前页
+      }
+      // 栏位优先于行：先按栏序，再按行序（双栏时左栏整体在右栏之前）
+      var column = columnWidth > 0
+        ? Math.floor((rect.left - w.left) / columnWidth)
+        : 0;
+      var pos = column * 10000000 + rect.top * 1000 + rect.left;
+      if (best < 0 || pos < bestPos) { best = i; bestPos = pos; }
+    }
+    return best;
+  }
+
   function play() {
     begin(function (token) {
       // 先读当前页；若当前页没有正文（封面/版权页/目录页）再往后找
       buildSentences(null);
       if (sentences.length) {
-        speakFrom(0);
+        // 从当前可见页的第一句开始，而不是章节开头
+        // （用户可能先翻了页 / 点了书签 / 点了目录，再按朗读）
+        var start = firstVisibleSentenceIndex();
+        speakFrom(start >= 0 ? start : 0);
         return;
       }
       // 当前页没有正文：从下一章开始找，章节本身不算读过
@@ -1117,8 +1157,11 @@
             });
           }
         } else {
-          // 暂停发生在翻页途中：没有正在播的语音，从当前句重新开始
-          restartFrom(Math.max(index, 0));
+          // 没有正在播的语音（暂停期间翻过页 / 跳转过）：
+          // 优先从当前可见页的第一句继续，而不是回到暂停时的旧位置
+          var resumeAt = firstVisibleSentenceIndex();
+          if (resumeAt < 0) { resumeAt = Math.max(index, 0); }
+          restartFrom(resumeAt);
         }
       }
     });
@@ -1215,7 +1258,8 @@
 
     if (wasPaused) {
       // 暂停中跳转：只更新位置，保持暂停；点「继续」后从新页开始
-      index = 0;
+      var pausedStart = firstVisibleSentenceIndex();
+      index = pausedStart >= 0 ? pausedStart : 0;
       clearHighlight();
       updateUI();
       return;
@@ -1224,9 +1268,11 @@
     state = "playing";
     updateUI();
     var newToken = genToken;
+    var jumpStart = firstVisibleSentenceIndex();
+    if (jumpStart < 0) { jumpStart = 0; }
     setTimeout(function () {
       if (newToken !== genToken || state !== "playing") { return; }
-      speakFrom(0);
+      speakFrom(jumpStart);
     }, SPEAK_AFTER_CANCEL_MS);
   }
 
