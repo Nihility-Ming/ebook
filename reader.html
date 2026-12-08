@@ -14,6 +14,7 @@
         <link rel="stylesheet" href="css/popup.css">
         <link rel="stylesheet" href="css/reader-image-zoom.css">
         <link rel="stylesheet" href="css/reader-fullscreen.css">
+        <link rel="stylesheet" href="css/reader-tts.css">
         <link rel="stylesheet" href="/css/contact-phone.css">
 
         <script src="js/libs/jquery.min.js"></script>
@@ -51,6 +52,9 @@
 
         <!-- 全屏切换（需在 reader.js 之后加载，用于接管旧版 screenfull 的点击） -->
         <script src="js/reader-fullscreen.js"></script>
+
+        <!-- 人声朗读（需在 reader.js 之后加载，以便挂接 ePubReader） -->
+        <script src="js/reader-tts.js"></script>
 
         <!-- Plugins -->
         <!-- <script src="js/plugins/search.js"></script> -->
@@ -102,6 +106,20 @@
             <span id="chapter-title"></span>
           </div>
           <div id="title-controls">
+            <span id="tts-controls" class="tts-controls" hidden>
+              <button type="button" id="tts-toggle" class="tts-btn" aria-pressed="false" title="朗读">
+                <span class="tts-ico" aria-hidden="true">🔊</span><span class="tts-txt">朗读</span>
+              </button>
+              <button type="button" id="tts-stop" class="tts-btn" title="停止" hidden>
+                <span class="tts-ico" aria-hidden="true">⏹</span><span class="tts-txt">停止</span>
+              </button>
+              <select id="tts-rate" class="tts-rate" title="朗读语速" aria-label="朗读语速">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+              </select>
+            </span>
             <a id="bookmark" class="icon-bookmark-empty">Bookmark</a>
             <a id="setting" class="icon-cog">Settings</a>
             <a id="fullscreen" class="icon-resize-full">Fullscreen</a>

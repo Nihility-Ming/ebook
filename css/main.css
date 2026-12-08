@@ -786,6 +786,13 @@ input:-ms-placeholder {
     display: none;
   }
 
+  /* 手机端隐藏「设置」与「全屏」按钮：标题栏空间紧张，优先留给菜单、书名、书签与朗读。
+     设置项只有「侧栏打开时重排文字」，全屏在手机上可用系统手势代替。 */
+  #titlebar #setting,
+  #titlebar #fullscreen {
+    display: none;
+  }
+
   #viewer {
     box-sizing: border-box;
     width: 100%;

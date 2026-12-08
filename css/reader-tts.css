@@ -1,0 +1,260 @@
+/*!
+ * 阅读器人声朗读控件样式
+ * 配套脚本：js/reader-tts.js
+ *
+ * 正文高亮由脚本注入到各 iframe 文档里（::highlight() 伪元素），
+ * 这里负责标题栏里的按钮与语速选择框，以及它们挤占标题栏时的降级布局。
+ * 配色与文章页（themes/default/source/css/_partial/post.styl）保持一致：
+ * 浅橙描边 + 橙字，浅橙底 hover。
+ */
+
+/* ------------------------------------------------------------------ */
+/* 标题栏让位：朗读控件不能把书名挤没                                    */
+/* ------------------------------------------------------------------ */
+
+/* reader.js 的 $dash.show() 会写入内联 display:inline，压过 main.css 媒体查询里的
+   display:none，于是窄屏上「—」分隔符仍然显示并折到第二行。这里用 !important 压回去。
+   断点与 main.css 中隐藏分隔符的条件保持一致，不影响平板/桌面布局。 */
+@media only screen and (max-width: 600px),
+       only screen and (max-width: 900px) and (max-height: 500px) {
+  #titlebar #title-seperator {
+    display: none !important;
+  }
+}
+
+/* 书名/作者区域：允许收缩并省略，避免被右侧控件挤成几个字 */
+#titlebar #metainfo {
+  min-width: 0;
+}
+
+#titlebar #book-title,
+#titlebar #chapter-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 右侧控件整体不换行、不被压缩 */
+#titlebar #title-controls {
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-flex: 0;
+  -ms-flex: 0 0 auto;
+  flex: 0 0 auto;
+}
+
+/* 图标链接靠 overflow:hidden 藏掉 "Bookmark"/"Settings"/"Fullscreen" 文字，
+   一旦父级变成 nowrap 这些文字就会溢出到可见区域，所以这里必须保持可折行。 */
+#titlebar #title-controls > a {
+  white-space: normal;
+}
+
+#titlebar .tts-controls {
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  gap: 6px;
+  margin-left: 12px;
+  vertical-align: middle;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+
+#titlebar .tts-controls[hidden] {
+  display: none;
+}
+
+#titlebar .tts-btn {
+  display: -webkit-inline-box;
+  display: -ms-inline-flexbox;
+  display: inline-flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #ffd8a8;
+  border-radius: 13px;
+  background-color: #fff8f0;
+  color: #c05621;
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  opacity: 1;
+  -webkit-transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* 标题栏里的 a 默认是 18x19 的图标位，这里要覆盖掉尺寸与内边距 */
+#titlebar a.tts-btn {
+  width: auto;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #ffd8a8;
+  overflow: visible;
+  text-decoration: none;
+}
+
+/* 标题栏在 PC 端默认半透明，朗读按钮需要始终清晰可见 */
+#titlebar .tts-controls .tts-btn,
+#titlebar .tts-controls .tts-rate {
+  opacity: 1;
+}
+
+#titlebar .tts-btn[hidden] {
+  display: none;
+}
+
+#titlebar .tts-btn .tts-ico {
+  font-size: 12px;
+  line-height: 1;
+}
+
+#titlebar .tts-btn .tts-txt {
+  line-height: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #titlebar .tts-btn:hover {
+    background-color: #ffedd5;
+    border-color: #fdba74;
+    opacity: 1;
+  }
+
+  #titlebar a.tts-btn:hover {
+    padding: 0 10px;
+    border: 1px solid #fdba74;
+  }
+}
+
+#titlebar .tts-btn:active {
+  background-color: #fed7aa;
+}
+
+#titlebar .tts-btn:focus-visible,
+#titlebar .tts-rate:focus-visible {
+  outline: 2px solid #f97316;
+  outline-offset: 2px;
+}
+
+#titlebar .tts-rate {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 2px;
+  border: 1px solid #ffd8a8;
+  border-radius: 13px;
+  background-color: #fff8f0;
+  color: #c05621;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------------ */
+/* 手机端：标题栏只有 390px，朗读控件必须让出空间给书名                  */
+/* ------------------------------------------------------------------ */
+@media only screen and (max-width: 900px) {
+  #titlebar .tts-controls {
+    gap: 3px;
+    margin-left: 2px;
+  }
+
+  #titlebar .tts-btn,
+  #titlebar a.tts-btn {
+    height: 28px;
+    min-width: 28px;
+    -webkit-box-pack: center;
+    -ms-flex-pack: center;
+    justify-content: center;
+    padding: 0 7px;
+    border-radius: 14px;
+    font-size: 13px;
+  }
+
+  #titlebar a.tts-btn:hover {
+    padding: 0 7px;
+  }
+
+  #titlebar .tts-rate {
+    height: 28px;
+    padding: 0 1px;
+    border-radius: 14px;
+    font-size: 12px;
+  }
+}
+
+/* 窄屏：按钮文字全部收起，只留图标；语速下拉压到最窄 */
+@media only screen and (max-width: 480px) {
+  #titlebar .tts-btn .tts-txt,
+  #titlebar a.tts-btn .tts-txt {
+    display: none;
+  }
+
+  #titlebar .tts-btn,
+  #titlebar a.tts-btn {
+    width: 28px;
+    padding: 0;
+    gap: 0;
+  }
+
+  #titlebar a.tts-btn:hover {
+    padding: 0;
+  }
+
+  #titlebar .tts-btn .tts-ico {
+    font-size: 13px;
+  }
+
+  #titlebar .tts-rate {
+    width: 46px;
+    font-size: 11px;
+  }
+}
+
+/* 极窄屏：语速下拉也收起，朗读只留一个按钮 */
+@media only screen and (max-width: 360px) {
+  #titlebar .tts-rate {
+    width: 40px;
+    font-size: 10px;
+  }
+}
+
+/* 窄屏横屏（手机横放）标题栏只有 48px，按钮再收一点 */
+@media only screen and (max-width: 900px) and (max-height: 500px) {
+  #titlebar .tts-btn,
+  #titlebar a.tts-btn,
+  #titlebar .tts-rate {
+    height: 28px;
+  }
+}
+
+/* 系统没有中文语音时给出提示：按钮描边改成警示色，并显示感叹号角标 */
+#titlebar .tts-controls[data-tts-warning] .tts-btn {
+  border-color: #f59e0b;
+  border-style: dashed;
+}
+
+#titlebar .tts-controls[data-tts-warning]::after {
+  content: "!";
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: #f59e0b;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+  cursor: help;
+}
